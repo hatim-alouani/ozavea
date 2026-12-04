@@ -44,10 +44,10 @@ const emptyProduct: ProductForm = {
 };
 
 const money = (value: number) =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat("ar-MA", {
     maximumFractionDigits: 2,
   }).format(value);
-
+  
 function slugify(value: string) {
   return value
     .normalize("NFD")
@@ -338,7 +338,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="oz-admin">
+    <div className="oz-admin" dir="rtl" lang="ar">
       {mobileMenu && (
         <div
           className="oz-admin-overlay"
