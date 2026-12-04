@@ -1,5 +1,219 @@
-```tsx
-error instanceof Error ? error.message : "فشل رفع الصورة.";
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { supabasePublic } from "@/lib/supabase";
+
+const supabase = supabasePublic();
+
+type Product = {
+  id: string;
+  slug: string;
+  category: string;
+  name_ar: string;
+  name_fr: string;
+  name_en: string;
+  description_ar: string;
+  description_fr: string;
+  description_en: string;
+  price: number;
+  discount_price: number | null;
+  quantity: number;
+  image_url: string;
+  active: boolean;
+};
+
+type ProductForm = Omit<Product, "id">;
+
+const emptyProduct: ProductForm = {
+  slug: "",
+  category: "perfume",
+  name_ar: "",
+  name_fr: "",
+  name_en: "",
+  description_ar: "",
+  description_fr: "",
+  description_en: "",
+  price: 0,
+  discount_price: null,
+  quantity: 0,
+  image_url: "",
+  active: true,
+};
+
+const money = (value: number) =>
+  new Intl.NumberFormat("ar-MA", {
+    maximumFractionDigits: 2,
+  }).format(value);
+
+function slugify(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function normalizeProduct(row: any): Product {
+  return {
+    ...row,
+    slug: row.slug ?? "",
+    category: row.category ?? "perfume",
+    price: Number(row.price ?? 0),
+    discount_price:
+      row.discount_price == null ? null : Number(row.discount_price),
+    quantity: Number(row.quantity ?? 0),
+    image_url: row.image_url ?? "",
+    active: Boolean(row.active),
+  };
+}
+
+export default function AdminDashboard() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [pageError, setPageError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<ProductForm>({ ...emptyProduct });
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  // LOAD PRODUCTS
+  useEffect(() => {
+    async function loadProducts() {
+      setLoading(true);
+      setPageError("");
+
+      try {
+        const { data, error } = await supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+        setProducts((data ?? []).map(normalizeProduct));
+      } catch (error) {
+        setPageError(
+          error instanceof Error ? error.message : "تعذر تحميل المنتجات.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProducts();
+  }, []);
+
+  const totalProducts = products.length;
+  const inStock = products.filter((p) => p.quantity > 0).length;
+  const outOfStock = products.filter((p) => p.quantity === 0).length;
+  const discounted = products.filter(
+    (p) => p.discount_price !== null && p.discount_price < p.price,
+  ).length;
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const text = search.toLowerCase();
+
+      const matchesSearch =
+        product.name_en.toLowerCase().includes(text) ||
+        product.name_fr.toLowerCase().includes(text) ||
+        product.name_ar.includes(search);
+
+      const matchesFilter =
+        filter === "all" ||
+        (filter === "stock" && product.quantity > 0) ||
+        (filter === "out" && product.quantity === 0) ||
+        (filter === "discount" &&
+          product.discount_price !== null &&
+          product.discount_price < product.price) ||
+        (filter === "hidden" && !product.active);
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [products, search, filter]);
+
+  function openNewProduct() {
+    setEditingId(null);
+    setForm({ ...emptyProduct });
+    setModalOpen(true);
+  }
+
+  function openEditProduct(product: Product) {
+    setEditingId(product.id);
+    setForm({
+      slug: product.slug,
+      category: product.category,
+      name_ar: product.name_ar,
+      name_fr: product.name_fr,
+      name_en: product.name_en,
+      description_ar: product.description_ar,
+      description_fr: product.description_fr,
+      description_en: product.description_en,
+      price: product.price,
+      discount_price: product.discount_price,
+      quantity: product.quantity,
+      image_url: product.image_url,
+      active: product.active,
+    });
+    setModalOpen(true);
+  }
+
+  function updateField<K extends keyof ProductForm>(
+    key: K,
+    value: ProductForm[K],
+  ) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  // UPLOAD IMAGE TO SUPABASE STORAGE
+  async function handleImageUpload(file: File | undefined) {
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("يجب أن يكون حجم الصورة أقل من 5 ميغابايت.");
+      return;
+    }
+
+    setUploadingImage(true);
+    setPageError("");
+
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const filePath = `${crypto.randomUUID()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("product-images")
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from("product-images")
+        .getPublicUrl(filePath);
+
+      updateField("image_url", data.publicUrl);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "فشل رفع الصورة.";
       setPageError(message);
       alert(`فشل رفع الصورة: ${message}`);
     } finally {
@@ -495,7 +709,6 @@ error instanceof Error ? error.message : "فشل رفع الصورة.";
                 </div>
               </div>
 
-```tsx
               {/* PRICING */}
               <div className="oz-admin-form-section">
                 <h3>السعر والمخزون</h3>
