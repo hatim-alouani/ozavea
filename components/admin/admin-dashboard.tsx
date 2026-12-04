@@ -1,222 +1,7 @@
-
-"use client";
-
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { supabasePublic } from "@/lib/supabase";
-
-const supabase = supabasePublic();
-
-type Product = {
-  id: string;
-  slug: string;
-  category: string;
-  name_ar: string;
-  name_fr: string;
-  name_en: string;
-  description_ar: string;
-  description_fr: string;
-  description_en: string;
-  price: number;
-  discount_price: number | null;
-  quantity: number;
-  image_url: string;
-  active: boolean;
-};
-
-type ProductForm = Omit<Product, "id">;
-
-const emptyProduct: ProductForm = {
-  slug: "",
-  category: "perfume",
-  name_ar: "",
-  name_fr: "",
-  name_en: "",
-  description_ar: "",
-  description_fr: "",
-  description_en: "",
-  price: 0,
-  discount_price: null,
-  quantity: 0,
-  image_url: "",
-  active: true,
-};
-
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-MA", {
-    maximumFractionDigits: 2,
-  }).format(value);
-
-function slugify(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function normalizeProduct(row: any): Product {
-  return {
-    ...row,
-    slug: row.slug ?? "",
-    category: row.category ?? "perfume",
-    price: Number(row.price ?? 0),
-    discount_price:
-      row.discount_price == null ? null : Number(row.discount_price),
-    quantity: Number(row.quantity ?? 0),
-    image_url: row.image_url ?? "",
-    active: Boolean(row.active),
-  };
-}
-
-export default function AdminDashboard() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [pageError, setPageError] = useState("");
-
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<ProductForm>({ ...emptyProduct });
-  const [mobileMenu, setMobileMenu] = useState(false);
-
-  // LOAD PRODUCTS
-  useEffect(() => {
-    async function loadProducts() {
-      setLoading(true);
-      setPageError("");
-
-      try {
-        const { data, error } = await supabase
-          .from("products")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-        setProducts((data ?? []).map(normalizeProduct));
-      } catch (error) {
-        setPageError(
-          error instanceof Error ? error.message : "تعذر تحميل المنتجات.",
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadProducts();
-  }, []);
-
-  const totalProducts = products.length;
-  const inStock = products.filter((p) => p.quantity > 0).length;
-  const outOfStock = products.filter((p) => p.quantity === 0).length;
-  const discounted = products.filter(
-    (p) => p.discount_price !== null && p.discount_price < p.price,
-  ).length;
-
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const text = search.toLowerCase();
-
-      const matchesSearch =
-        product.name_en.toLowerCase().includes(text) ||
-        product.name_fr.toLowerCase().includes(text) ||
-        product.name_ar.includes(search);
-
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "stock" && product.quantity > 0) ||
-        (filter === "out" && product.quantity === 0) ||
-        (filter === "discount" &&
-          product.discount_price !== null &&
-          product.discount_price < product.price) ||
-        (filter === "hidden" && !product.active);
-
-      return matchesSearch && matchesFilter;
-    });
-  }, [products, search, filter]);
-
-  function openNewProduct() {
-    setEditingId(null);
-    setForm({ ...emptyProduct });
-    setModalOpen(true);
-  }
-
-  function openEditProduct(product: Product) {
-    setEditingId(product.id);
-    setForm({
-      slug: product.slug,
-      category: product.category,
-      name_ar: product.name_ar,
-      name_fr: product.name_fr,
-      name_en: product.name_en,
-      description_ar: product.description_ar,
-      description_fr: product.description_fr,
-      description_en: product.description_en,
-      price: product.price,
-      discount_price: product.discount_price,
-      quantity: product.quantity,
-      image_url: product.image_url,
-      active: product.active,
-    });
-    setModalOpen(true);
-  }
-
-  function updateField<K extends keyof ProductForm>(
-    key: K,
-    value: ProductForm[K],
-  ) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  // UPLOAD IMAGE TO SUPABASE STORAGE
-  async function handleImageUpload(file: File | undefined) {
-    if (!file) return;
-
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(file.type)) {
-      alert("يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("يجب أن يكون حجم الصورة أقل من 5 ميغابايت.");
-      return;
-    }
-
-    setUploadingImage(true);
-    setPageError("");
-
-    try {
-      const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${crypto.randomUUID()}.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: file.type,
-        });
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(filePath);
-
-      updateField("image_url", data.publicUrl);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "فشل رفع الصورة.";
+```tsx
+error instanceof Error ? error.message : "فشل رفع الصورة.";
       setPageError(message);
-      alert(`Image upload failed: ${message}`);
+      alert(`فشل رفع الصورة: ${message}`);
     } finally {
       setUploadingImage(false);
     }
@@ -224,7 +9,11 @@ export default function AdminDashboard() {
 
   // SAVE PRODUCT TO DATABASE
   async function saveProduct() {
-    if (!(form.name_ar.trim() || form.name_en.trim()) || form.price < 0 || form.quantity < 0) {
+    if (
+      !(form.name_ar.trim() || form.name_en.trim()) ||
+      form.price < 0 ||
+      form.quantity < 0
+    ) {
       alert("يرجى التحقق من اسم المنتج والسعر والكمية.");
       return;
     }
@@ -244,7 +33,7 @@ export default function AdminDashboard() {
 
     const productData = {
       ...form,
-      slug: form.slug.trim() || slugify(form.name_en),
+      slug: form.slug.trim() || slugify(form.name_en || form.name_ar),
       category: form.category || "perfume",
       price: Number(form.price),
       discount_price:
@@ -288,7 +77,7 @@ export default function AdminDashboard() {
       const message =
         error instanceof Error ? error.message : "تعذر حفظ المنتج.";
       setPageError(message);
-      alert(`Database save failed: ${message}`);
+      alert(`فشل حفظ المنتج: ${message}`);
     } finally {
       setSaving(false);
     }
@@ -304,7 +93,7 @@ export default function AdminDashboard() {
 
     if (error) {
       setPageError(error.message);
-      alert(`Delete failed: ${error.message}`);
+      alert(`فشل حذف المنتج: ${error.message}`);
       return;
     }
 
@@ -313,7 +102,7 @@ export default function AdminDashboard() {
 
   // PUBLISH / HIDE
   async function toggleActive(id: string) {
-    const product = منتجات.find((p) => p.id === id);
+    const product = products.find((p) => p.id === id);
     if (!product) return;
 
     const nextActive = !product.active;
@@ -328,7 +117,7 @@ export default function AdminDashboard() {
 
     if (error) {
       setPageError(error.message);
-      alert(`Status update failed: ${error.message}`);
+      alert(`فشل تحديث الحالة: ${error.message}`);
       return;
     }
 
@@ -356,7 +145,7 @@ export default function AdminDashboard() {
         <div className="oz-admin-nav-label">مساحة العمل</div>
 
         <button className="oz-admin-nav-item active">
-          <span>▦</span> Overview
+          <span>▦</span> نظرة عامة
         </button>
 
         <button
@@ -382,7 +171,7 @@ export default function AdminDashboard() {
             });
           }}
         >
-          <span>％</span> Discounts
+          <span>％</span> التخفيضات
         </button>
 
         <div className="oz-admin-sidebar-bottom">
@@ -434,7 +223,7 @@ export default function AdminDashboard() {
               <p>أدر مجموعة العطور والمخزون.</p>
             </div>
             <button className="oz-admin-primary" onClick={openNewProduct}>
-              <span>＋</span> Add perfume
+              <span>＋</span> إضافة عطر
             </button>
           </section>
 
@@ -452,7 +241,7 @@ export default function AdminDashboard() {
             <div className="oz-admin-stock-text">
               <strong>نظرة عامة على المخزون</strong>
               <span>
-                {inStock} منتجات available · {outOfStock} منتجات unavailable
+                {inStock} منتجات متوفرة · {outOfStock} منتجات غير متوفرة
               </span>
             </div>
             <button
@@ -517,7 +306,7 @@ export default function AdminDashboard() {
                         <div className="oz-admin-product">
                           <div className="oz-admin-product-image">
                             {product.image_url ? (
-                              <img src={product.image_url} alt={product.name_en} />
+                              <img src={product.image_url} alt={product.name_ar || product.name_en || "صورة المنتج"} />
                             ) : <span>✧</span>}
                           </div>
                           <div className="oz-admin-product-info">
@@ -527,15 +316,15 @@ export default function AdminDashboard() {
                         </div>
                       </td>
 
-                      <td><strong>{money(product.price)} MAD</strong></td>
+                      <td><strong>{money(product.price)} درهم</strong></td>
 
                       <td>
                         {product.discount_price !== null &&
                         product.discount_price < product.price ? (
                           <div className="oz-admin-discount">
-                            <strong>{money(product.discount_price)} MAD</strong>
+                            <strong>{money(product.discount_price)} درهم</strong>
                             <small>
-                              {Math.round((1 - product.discount_price / product.price) * 100)}% off
+                              خصم {Math.round((1 - product.discount_price / product.price) * 100)}٪
                             </small>
                           </div>
                         ) : <span className="oz-admin-muted">—</span>}
@@ -555,11 +344,11 @@ export default function AdminDashboard() {
 
                       <td>
                         {product.quantity === 0 ? (
-                          <span className="oz-admin-status out">● Out من stock</span>
+                          <span className="oz-admin-status out">● نفد المخزون</span>
                         ) : product.active ? (
-                          <span className="oz-admin-status active">● Active</span>
+                          <span className="oz-admin-status active">● نشط</span>
                         ) : (
-                          <span className="oz-admin-status hidden">● Hidden</span>
+                          <span className="oz-admin-status hidden">● مخفي</span>
                         )}
                       </td>
 
@@ -644,7 +433,7 @@ export default function AdminDashboard() {
                     <input
                       value={form.category}
                       onChange={(e) => updateField("category", e.target.value)}
-                      placeholder="perfume"
+                      placeholder="عطور"
                     />
                   </Field>
                 </div>
@@ -658,14 +447,14 @@ export default function AdminDashboard() {
                     <input
                       value={form.name_en}
                       onChange={(e) => updateField("name_en", e.target.value)}
-                      placeholder="Perfume name"
+                      placeholder="اسم العطر"
                     />
                   </Field>
                   <Field label="الاسم (بالفرنسية)">
                     <input
                       value={form.name_fr}
                       onChange={(e) => updateField("name_fr", e.target.value)}
-                      placeholder="Nom du parfum"
+                      placeholder="اسم العطر بالفرنسية"
                     />
                   </Field>
                   <Field label="الاسم (بالعربية)" rtl>
@@ -706,6 +495,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+```tsx
               {/* PRICING */}
               <div className="oz-admin-form-section">
                 <h3>السعر والمخزون</h3>
@@ -753,7 +543,7 @@ export default function AdminDashboard() {
                     <strong>
                       {uploadingImage ? "جارٍ رفع الصورة…" : "رفع صورة المنتج"}
                     </strong>
-                    <small>JPG أو PNG أو WEBP · الحد الأقصى لحجم الملف 5 ميغابايت</small>
+                    <small>JPG أو PNG أو WEBP · الحد الأقصى 5 ميغابايت</small>
 
                     <input
                       type="file"
@@ -790,7 +580,7 @@ export default function AdminDashboard() {
                         disabled={uploadingImage}
                         onClick={() => updateField("image_url", "")}
                       >
-                        Remove image
+                        إزالة الصورة
                       </button>
                     </div>
                   )}
@@ -821,7 +611,7 @@ export default function AdminDashboard() {
                 onClick={() => !saving && !uploadingImage && setModalOpen(false)}
                 disabled={saving || uploadingImage}
               >
-                Cancel
+                إلغاء
               </button>
               <button
                 className="oz-admin-primary"
