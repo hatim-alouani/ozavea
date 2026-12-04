@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -25,6 +26,7 @@ type Product = {
 };
 
 type ProductForm = Omit<Product, "id">;
+type AdminLanguage = "ar" | "fr";
 
 const emptyProduct: ProductForm = {
   slug: "",
@@ -42,8 +44,219 @@ const emptyProduct: ProductForm = {
   active: true,
 };
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-MA", {
+const adminCopy = {
+  ar: {
+    loadFailed: "تعذر تحميل المنتجات.",
+    invalidImage: "يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP.",
+    imageTooLarge: "يجب أن يكون حجم الصورة أقل من 5 ميغابايت.",
+    uploadFailed: "فشل رفع الصورة.",
+    uploadFailedPrefix: "فشل رفع الصورة",
+    invalidProduct: "يرجى التحقق من اسم المنتج والسعر والكمية.",
+    waitForUpload: "يرجى الانتظار حتى يكتمل رفع الصورة.",
+    invalidDiscount: "يجب أن يكون سعر التخفيض أقل من السعر الأصلي.",
+    saveFailed: "تعذر حفظ المنتج.",
+    saveFailedPrefix: "فشل حفظ المنتج",
+    confirmDelete: "هل أنت متأكد من حذف هذا العطر؟",
+    deleteFailed: "فشل حذف المنتج",
+    statusFailed: "فشل تحديث الحالة",
+    admin: "الإدارة",
+    workspace: "مساحة العمل",
+    overview: "نظرة عامة",
+    productsInventory: "المنتجات والمخزون",
+    discounts: "التخفيضات",
+    storeManager: "مدير OZAVEA",
+    storeAdmin: "مدير المتجر",
+    viewStore: "عرض واجهة المتجر",
+    storeManagement: "إدارة المتجر",
+    loading: "جارٍ تحميل المنتجات من Supabase…",
+    storeSummary: "ملخص متجرك",
+    managePerfumes: "أدر مجموعة العطور والمخزون.",
+    addPerfume: "إضافة عطر",
+    totalProducts: "إجمالي المنتجات",
+    inCatalog: "في كتالوجك",
+    inStock: "متوفر",
+    inStockDetail: "منتجات في المخزون",
+    outOfStock: "نفد المخزون",
+    outOfStockDetail: "تحتاج إلى إعادة التزويد",
+    discounted: "ضمن التخفيضات",
+    discountedDetail: "منتجات ترويجية",
+    stockOverview: "نظرة عامة على المخزون",
+    available: "منتجات متوفرة",
+    unavailable: "منتجات غير متوفرة",
+    showUnavailable: "عرض المنتجات غير المتوفرة",
+    catalogManagement: "إدارة الكتالوج",
+    inventory: "مخزون المنتجات",
+    addProduct: "إضافة منتج",
+    searchPlaceholder: "ابحث عن عطر...",
+    allProducts: "كل المنتجات",
+    discountedFilter: "مخفض",
+    hidden: "مخفي",
+    product: "المنتج",
+    price: "السعر",
+    discount: "التخفيض",
+    stock: "المخزون",
+    status: "الحالة",
+    actions: "الإجراءات",
+    mad: "درهم",
+    discountSuffix: "خصم",
+    active: "نشط",
+    editProduct: "تعديل المنتج",
+    hideProduct: "إخفاء المنتج",
+    publishProduct: "نشر المنتج",
+    deleteProduct: "حذف المنتج",
+    noProducts: "لم يتم العثور على منتجات",
+    tryAgain: "جرّب البحث أو التصفية مرة أخرى.",
+    showing: "عرض",
+    of: "من",
+    productsCount: "منتجات",
+    ozaveaManagement: "إدارة OZAVEA",
+    inventoryManagement: "إدارة المخزون",
+    productManagement: "إدارة المنتجات",
+    editPerfume: "تعديل العطر",
+    newPerfume: "إضافة عطر جديد",
+    productDetails: "تفاصيل المنتج",
+    slugLabel: "الرابط المختصر (يُنشأ تلقائيًا إذا تُرك فارغًا)",
+    category: "الفئة",
+    names: "أسماء المنتج",
+    englishName: "الاسم (بالإنجليزية)",
+    frenchName: "الاسم (بالفرنسية)",
+    arabicName: "الاسم (بالعربية)",
+    englishPerfumeName: "اسم العطر بالإنجليزية",
+    perfumeName: "اسم العطر",
+    frenchPerfumeName: "اسم العطر بالفرنسية",
+    arabicPerfumeName: "اسم العطر",
+    descriptions: "الأوصاف",
+    englishDescription: "الوصف (بالإنجليزية)",
+    frenchDescription: "الوصف (بالفرنسية)",
+    arabicDescription: "الوصف (بالعربية)",
+    pricingStock: "السعر والمخزون",
+    originalPrice: "السعر الأصلي (درهم مغربي)",
+    salePrice: "سعر التخفيض (درهم مغربي)",
+    optional: "اختياري",
+    quantity: "الكمية في المخزون",
+    productImage: "صورة المنتج",
+    uploadingImage: "جارٍ رفع الصورة…",
+    uploadImage: "رفع صورة المنتج",
+    imageRequirements: "JPG أو PNG أو WEBP · الحد الأقصى لحجم الملف 5 ميغابايت",
+    uploadingToStorage: "جارٍ الرفع إلى تخزين Supabase…",
+    imagePreview: "معاينة المنتج",
+    removeImage: "إزالة الصورة",
+    productVisibility: "ظهور المنتج في المتجر",
+    publish: "نشر المنتج",
+    visibleToCustomers: "مرئي للعملاء في واجهة المتجر",
+    cancel: "إلغاء",
+    saving: "جارٍ الحفظ…",
+    saveChanges: "حفظ التغييرات",
+    createProduct: "إنشاء المنتج",
+  },
+  fr: {
+    loadFailed: "Impossible de charger les produits.",
+    invalidImage: "Choisissez une image au format JPG, PNG ou WEBP.",
+    imageTooLarge: "L’image doit faire moins de 5 Mo.",
+    uploadFailed: "Échec du téléchargement de l’image.",
+    uploadFailedPrefix: "Échec du téléchargement de l’image",
+    invalidProduct: "Vérifiez le nom, le prix et la quantité du produit.",
+    waitForUpload: "Veuillez attendre la fin du téléchargement de l’image.",
+    invalidDiscount: "Le prix remisé doit être inférieur au prix d’origine.",
+    saveFailed: "Impossible d’enregistrer le produit.",
+    saveFailedPrefix: "Échec de l’enregistrement du produit",
+    confirmDelete: "Voulez-vous vraiment supprimer ce parfum ?",
+    deleteFailed: "Échec de la suppression du produit",
+    statusFailed: "Échec de la mise à jour du statut",
+    admin: "Administration",
+    workspace: "Espace de travail",
+    overview: "Vue d’ensemble",
+    productsInventory: "Produits et stock",
+    discounts: "Promotions",
+    storeManager: "Gestionnaire OZAVEA",
+    storeAdmin: "Gestionnaire de boutique",
+    viewStore: "Voir la boutique",
+    storeManagement: "Gestion de la boutique",
+    loading: "Chargement des produits depuis Supabase…",
+    storeSummary: "Résumé de votre boutique",
+    managePerfumes: "Gérez votre collection de parfums et votre stock.",
+    addPerfume: "Ajouter un parfum",
+    totalProducts: "Nombre total de produits",
+    inCatalog: "Dans votre catalogue",
+    inStock: "En stock",
+    inStockDetail: "Produits disponibles",
+    outOfStock: "Rupture de stock",
+    outOfStockDetail: "À réapprovisionner",
+    discounted: "En promotion",
+    discountedDetail: "Produits promotionnels",
+    stockOverview: "Aperçu du stock",
+    available: "produits disponibles",
+    unavailable: "produits indisponibles",
+    showUnavailable: "Voir les produits indisponibles",
+    catalogManagement: "Gestion du catalogue",
+    inventory: "Stock des produits",
+    addProduct: "Ajouter un produit",
+    searchPlaceholder: "Rechercher un parfum…",
+    allProducts: "Tous les produits",
+    discountedFilter: "En promotion",
+    hidden: "Masqué",
+    product: "Produit",
+    price: "Prix",
+    discount: "Remise",
+    stock: "Stock",
+    status: "Statut",
+    actions: "Actions",
+    mad: "MAD",
+    discountSuffix: "de remise",
+    active: "Actif",
+    editProduct: "Modifier le produit",
+    hideProduct: "Masquer le produit",
+    publishProduct: "Publier le produit",
+    deleteProduct: "Supprimer le produit",
+    noProducts: "Aucun produit trouvé",
+    tryAgain: "Essayez une autre recherche ou un autre filtre.",
+    showing: "Affichage de",
+    of: "sur",
+    productsCount: "produits",
+    ozaveaManagement: "Gestion OZAVEA",
+    inventoryManagement: "Gestion du stock",
+    productManagement: "Gestion des produits",
+    editPerfume: "Modifier le parfum",
+    newPerfume: "Ajouter un parfum",
+    productDetails: "Détails du produit",
+    slugLabel: "Identifiant (généré automatiquement si laissé vide)",
+    category: "Catégorie",
+    names: "Noms du produit",
+    englishName: "Nom (anglais)",
+    frenchName: "Nom (français)",
+    arabicName: "Nom (arabe)",
+    englishPerfumeName: "Nom du parfum en anglais",
+    perfumeName: "Nom du parfum",
+    frenchPerfumeName: "Nom du parfum en français",
+    arabicPerfumeName: "Nom du parfum en arabe",
+    descriptions: "Descriptions",
+    englishDescription: "Description (anglais)",
+    frenchDescription: "Description (français)",
+    arabicDescription: "Description (arabe)",
+    pricingStock: "Prix et stock",
+    originalPrice: "Prix d’origine (MAD)",
+    salePrice: "Prix remisé (MAD)",
+    optional: "Facultatif",
+    quantity: "Quantité en stock",
+    productImage: "Image du produit",
+    uploadingImage: "Téléchargement en cours…",
+    uploadImage: "Télécharger une image",
+    imageRequirements: "JPG, PNG ou WEBP · 5 Mo maximum",
+    uploadingToStorage: "Envoi vers le stockage Supabase…",
+    imagePreview: "Aperçu du produit",
+    removeImage: "Supprimer l’image",
+    productVisibility: "Visibilité du produit dans la boutique",
+    publish: "Publier le produit",
+    visibleToCustomers: "Visible par les clients dans la boutique",
+    cancel: "Annuler",
+    saving: "Enregistrement…",
+    saveChanges: "Enregistrer les modifications",
+    createProduct: "Créer le produit",
+  },
+} as const;
+
+const money = (value: number, language: AdminLanguage) =>
+  new Intl.NumberFormat(language === "ar" ? "ar-MA" : "fr-MA", {
     maximumFractionDigits: 2,
   }).format(value);
 
@@ -72,6 +285,7 @@ function normalizeProduct(row: any): Product {
 }
 
 export default function AdminDashboard() {
+  const [language, setLanguage] = useState<AdminLanguage>("ar");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -84,6 +298,20 @@ export default function AdminDashboard() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductForm>({ ...emptyProduct });
   const [mobileMenu, setMobileMenu] = useState(false);
+  const t = adminCopy[language];
+
+  useEffect(() => {
+    const savedLanguage = window.localStorage.getItem("ozavea-admin-language");
+    if (savedLanguage === "ar" || savedLanguage === "fr") {
+      setLanguage(savedLanguage);
+    }
+  }, []);
+
+  function toggleLanguage() {
+    const nextLanguage = language === "ar" ? "fr" : "ar";
+    setLanguage(nextLanguage);
+    window.localStorage.setItem("ozavea-admin-language", nextLanguage);
+  }
 
   // LOAD PRODUCTS
   useEffect(() => {
@@ -100,8 +328,10 @@ export default function AdminDashboard() {
         if (error) throw error;
         setProducts((data ?? []).map(normalizeProduct));
       } catch (error) {
+        const savedLanguage = window.localStorage.getItem("ozavea-admin-language");
+        const errorCopy = savedLanguage === "fr" ? adminCopy.fr : adminCopy.ar;
         setPageError(
-          error instanceof Error ? error.message : "تعذر تحميل المنتجات.",
+          error instanceof Error ? error.message : errorCopy.loadFailed,
         );
       } finally {
         setLoading(false);
@@ -180,12 +410,12 @@ export default function AdminDashboard() {
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
-      alert("يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP.");
+      alert(t.invalidImage);
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("يجب أن يكون حجم الصورة أقل من 5 ميغابايت.");
+      alert(t.imageTooLarge);
       return;
     }
 
@@ -213,9 +443,9 @@ export default function AdminDashboard() {
       updateField("image_url", data.publicUrl);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "فشل رفع الصورة.";
+        error instanceof Error ? error.message : t.uploadFailed;
       setPageError(message);
-      alert(`فشل رفع الصورة: ${message}`);
+      alert(`${t.uploadFailedPrefix}: ${message}`);
     } finally {
       setUploadingImage(false);
     }
@@ -223,17 +453,13 @@ export default function AdminDashboard() {
 
   // SAVE PRODUCT TO DATABASE
   async function saveProduct() {
-    if (
-      !(form.name_ar.trim() || form.name_en.trim()) ||
-      form.price < 0 ||
-      form.quantity < 0
-    ) {
-      alert("يرجى التحقق من اسم المنتج والسعر والكمية.");
+    if (!(form.name_ar.trim() || form.name_fr.trim() || form.name_en.trim()) || form.price < 0 || form.quantity < 0) {
+      alert(t.invalidProduct);
       return;
     }
 
     if (uploadingImage) {
-      alert("يرجى الانتظار حتى يكتمل رفع الصورة.");
+      alert(t.waitForUpload);
       return;
     }
 
@@ -241,13 +467,13 @@ export default function AdminDashboard() {
       form.discount_price !== null &&
       (form.discount_price < 0 || form.discount_price >= form.price)
     ) {
-      alert("يجب أن يكون سعر التخفيض أقل من السعر الأصلي.");
+      alert(t.invalidDiscount);
       return;
     }
 
     const productData = {
       ...form,
-      slug: form.slug.trim() || slugify(form.name_en || form.name_ar),
+      slug: form.slug.trim() || slugify(form.name_en || form.name_fr || form.name_ar),
       category: form.category || "perfume",
       price: Number(form.price),
       discount_price:
@@ -289,9 +515,9 @@ export default function AdminDashboard() {
       setModalOpen(false);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "تعذر حفظ المنتج.";
+        error instanceof Error ? error.message : t.saveFailed;
       setPageError(message);
-      alert(`فشل حفظ المنتج: ${message}`);
+      alert(`${t.saveFailedPrefix}: ${message}`);
     } finally {
       setSaving(false);
     }
@@ -299,7 +525,7 @@ export default function AdminDashboard() {
 
   // DELETE PRODUCT
   async function deleteProduct(id: string) {
-    if (!confirm("هل أنت متأكد من حذف هذا العطر؟")) return;
+    if (!confirm(t.confirmDelete)) return;
 
     setPageError("");
 
@@ -307,7 +533,7 @@ export default function AdminDashboard() {
 
     if (error) {
       setPageError(error.message);
-      alert(`فشل حذف المنتج: ${error.message}`);
+      alert(`${t.deleteFailed}: ${error.message}`);
       return;
     }
 
@@ -331,7 +557,7 @@ export default function AdminDashboard() {
 
     if (error) {
       setPageError(error.message);
-      alert(`فشل تحديث الحالة: ${error.message}`);
+      alert(`${t.statusFailed}: ${error.message}`);
       return;
     }
 
@@ -341,7 +567,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="oz-admin" dir="rtl" lang="ar">
+    <div className="oz-admin" dir={language === "ar" ? "rtl" : "ltr"} lang={language}>
       {mobileMenu && (
         <div
           className="oz-admin-overlay"
@@ -353,13 +579,13 @@ export default function AdminDashboard() {
       <aside className={`oz-admin-sidebar ${mobileMenu ? "is-open" : ""}`}>
         <div className="oz-admin-logo">
           <Link href="/ar" className="oz-admin-brand">OZAVEA</Link>
-          <span>الإدارة</span>
+          <span>{t.admin}</span>
         </div>
 
-        <div className="oz-admin-nav-label">مساحة العمل</div>
+        <div className="oz-admin-nav-label">{t.workspace}</div>
 
         <button className="oz-admin-nav-item active">
-          <span>▦</span> نظرة عامة
+          <span>▦</span> {t.overview}
         </button>
 
         <button
@@ -372,7 +598,7 @@ export default function AdminDashboard() {
             });
           }}
         >
-          <span>▤</span> المنتجات والمخزون
+          <span>▤</span> {t.productsInventory}
         </button>
 
         <button
@@ -385,19 +611,19 @@ export default function AdminDashboard() {
             });
           }}
         >
-          <span>％</span> التخفيضات
+          <span>％</span> {t.discounts}
         </button>
 
         <div className="oz-admin-sidebar-bottom">
           <div className="oz-admin-profile">
             <div className="oz-admin-avatar">O</div>
             <div>
-              <strong>مدير OZAVEA</strong>
-              <small>مدير المتجر</small>
+              <strong>{t.storeManager}</strong>
+              <small>{t.storeAdmin}</small>
             </div>
           </div>
 
-          <Link href="/" className="oz-admin-back">↗ عرض واجهة المتجر</Link>
+          <Link href="/" className="oz-admin-back">↗ {t.viewStore}</Link>
         </div>
       </aside>
 
@@ -412,12 +638,15 @@ export default function AdminDashboard() {
           </button>
 
           <div className="oz-admin-breadcrumb">
-            <span>مساحة العمل</span> / <strong>نظرة عامة</strong>
+            <span>{t.workspace}</span> / <strong>{t.overview}</strong>
           </div>
 
           <div className="oz-admin-topbar-right">
             <span className="oz-admin-live-dot" />
-            <span>إدارة المتجر</span>
+            <span>{t.storeManagement}</span>
+            <button type="button" className="oz-admin-secondary" onClick={toggleLanguage}>
+              {language === "ar" ? "Français" : "العربية"}
+            </button>
           </div>
         </header>
 
@@ -427,35 +656,35 @@ export default function AdminDashboard() {
           )}
 
           {loading && (
-            <div className="oz-admin-loading">جارٍ تحميل المنتجات من Supabase…</div>
+            <div className="oz-admin-loading">{t.loading}</div>
           )}
 
           <section className="oz-admin-welcome">
             <div>
-              <p className="oz-admin-eyebrow">ملخص متجرك</p>
-              <h1>نظرة عامة</h1>
-              <p>أدر مجموعة العطور والمخزون.</p>
+              <p className="oz-admin-eyebrow">{t.storeSummary}</p>
+              <h1>{t.overview}</h1>
+              <p>{t.managePerfumes}</p>
             </div>
             <button className="oz-admin-primary" onClick={openNewProduct}>
-              <span>＋</span> إضافة عطر
+              <span>＋</span> {t.addPerfume}
             </button>
           </section>
 
           {/* STATISTICS */}
           <section className="oz-admin-stats">
-            <StatCard label="إجمالي المنتجات" value={totalProducts} icon="▦" detail="في كتالوجك" />
-            <StatCard label="متوفر" value={inStock} icon="✓" detail="منتجات في المخزون" />
-            <StatCard label="نفد المخزون" value={outOfStock} icon="!" detail="تحتاج إلى إعادة التزويد" warning />
-            <StatCard label="ضمن التخفيضات" value={discounted} icon="％" detail="منتجات ترويجية" />
+            <StatCard label={t.totalProducts} value={totalProducts} icon="▦" detail={t.inCatalog} />
+            <StatCard label={t.inStock} value={inStock} icon="✓" detail={t.inStockDetail} />
+            <StatCard label={t.outOfStock} value={outOfStock} icon="!" detail={t.outOfStockDetail} warning />
+            <StatCard label={t.discounted} value={discounted} icon="％" detail={t.discountedDetail} />
           </section>
 
           {/* STOCK OVERVIEW */}
           <section className="oz-admin-stock-banner">
             <div className="oz-admin-stock-icon">▣</div>
             <div className="oz-admin-stock-text">
-              <strong>نظرة عامة على المخزون</strong>
+              <strong>{t.stockOverview}</strong>
               <span>
-                {inStock} منتجات متوفرة · {outOfStock} منتجات غير متوفرة
+                {inStock} {t.available} · {outOfStock} {t.unavailable}
               </span>
             </div>
             <button
@@ -466,7 +695,7 @@ export default function AdminDashboard() {
                 });
               }}
             >
-              عرض المنتجات غير المتوفرة ←
+              {t.showUnavailable} ←
             </button>
           </section>
 
@@ -474,11 +703,11 @@ export default function AdminDashboard() {
           <section className="oz-admin-panel" id="inventory">
             <div className="oz-admin-panel-heading">
               <div>
-                <p className="oz-admin-eyebrow">إدارة الكتالوج</p>
-                <h2>مخزون المنتجات</h2>
+                <p className="oz-admin-eyebrow">{t.catalogManagement}</p>
+                <h2>{t.inventory}</h2>
               </div>
               <button className="oz-admin-secondary" onClick={openNewProduct}>
-                ＋ إضافة منتج
+                ＋ {t.addProduct}
               </button>
             </div>
 
@@ -488,16 +717,16 @@ export default function AdminDashboard() {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="ابحث عن عطر..."
+                  placeholder={t.searchPlaceholder}
                 />
               </div>
 
               <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="all">كل المنتجات</option>
-                <option value="stock">متوفر</option>
-                <option value="out">نفد المخزون</option>
-                <option value="discount">مخفض</option>
-                <option value="hidden">مخفي</option>
+                <option value="all">{t.allProducts}</option>
+                <option value="stock">{t.inStock}</option>
+                <option value="out">{t.outOfStock}</option>
+                <option value="discount">{t.discountedFilter}</option>
+                <option value="hidden">{t.hidden}</option>
               </select>
             </div>
 
@@ -505,12 +734,12 @@ export default function AdminDashboard() {
               <table className="oz-admin-table">
                 <thead>
                   <tr>
-                    <th>المنتج</th>
-                    <th>السعر</th>
-                    <th>التخفيض</th>
-                    <th>المخزون</th>
-                    <th>الحالة</th>
-                    <th>الإجراءات</th>
+                    <th>{t.product}</th>
+                    <th>{t.price}</th>
+                    <th>{t.discount}</th>
+                    <th>{t.stock}</th>
+                    <th>{t.status}</th>
+                    <th>{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -520,25 +749,38 @@ export default function AdminDashboard() {
                         <div className="oz-admin-product">
                           <div className="oz-admin-product-image">
                             {product.image_url ? (
-                              <img src={product.image_url} alt={product.name_ar || product.name_en || "صورة المنتج"} />
+                              <img
+                                src={product.image_url}
+                                alt={product.name_ar || product.name_en || t.product}
+                              />
                             ) : <span>✧</span>}
                           </div>
                           <div className="oz-admin-product-info">
-                            <strong dir="rtl">{product.name_ar || product.name_en}</strong>
-                            <small>{product.name_fr || product.name_en}</small>
+                            <strong dir={language === "ar" ? "rtl" : "ltr"}>
+                              {language === "ar"
+                                ? product.name_ar || product.name_en
+                                : product.name_fr || product.name_en}
+                            </strong>
+                            <small dir={language === "ar" ? "ltr" : "rtl"}>
+                              {language === "ar"
+                                ? product.name_fr || product.name_en
+                                : product.name_ar || product.name_en}
+                            </small>
                           </div>
                         </div>
                       </td>
 
-                      <td><strong>{money(product.price)} درهم</strong></td>
+                      <td><strong>{money(product.price, language)} {t.mad}</strong></td>
 
                       <td>
                         {product.discount_price !== null &&
                         product.discount_price < product.price ? (
                           <div className="oz-admin-discount">
-                            <strong>{money(product.discount_price)} درهم</strong>
+                            <strong>{money(product.discount_price, language)} {t.mad}</strong>
                             <small>
-                              خصم {Math.round((1 - product.discount_price / product.price) * 100)}٪
+                              {language === "ar"
+                                ? `${t.discountSuffix} ${Math.round((1 - product.discount_price / product.price) * 100)}٪`
+                                : `${Math.round((1 - product.discount_price / product.price) * 100)} % ${t.discountSuffix}`}
                             </small>
                           </div>
                         ) : <span className="oz-admin-muted">—</span>}
@@ -558,25 +800,25 @@ export default function AdminDashboard() {
 
                       <td>
                         {product.quantity === 0 ? (
-                          <span className="oz-admin-status out">● نفد المخزون</span>
+                          <span className="oz-admin-status out">● {t.outOfStock}</span>
                         ) : product.active ? (
-                          <span className="oz-admin-status active">● نشط</span>
+                          <span className="oz-admin-status active">● {t.active}</span>
                         ) : (
-                          <span className="oz-admin-status hidden">● مخفي</span>
+                          <span className="oz-admin-status hidden">● {t.hidden}</span>
                         )}
                       </td>
 
                       <td>
                         <div className="oz-admin-actions">
-                          <button title="تعديل المنتج" onClick={() => openEditProduct(product)}>✎</button>
+                          <button title={t.editProduct} onClick={() => openEditProduct(product)}>✎</button>
                           <button
-                            title={product.active ? "إخفاء المنتج" : "نشر المنتج"}
+                            title={product.active ? t.hideProduct : t.publishProduct}
                             onClick={() => toggleActive(product.id)}
                           >
                             {product.active ? "◉" : "○"}
                           </button>
                           <button
-                            title="حذف المنتج"
+                            title={t.deleteProduct}
                             className="delete"
                             onClick={() => deleteProduct(product.id)}
                           >
@@ -592,20 +834,20 @@ export default function AdminDashboard() {
               {!loading && filteredProducts.length === 0 && (
                 <div className="oz-admin-empty">
                   <span>⌕</span>
-                  <strong>لم يتم العثور على منتجات</strong>
-                  <p>جرّب البحث أو التصفية مرة أخرى.</p>
+                  <strong>{t.noProducts}</strong>
+                  <p>{t.tryAgain}</p>
                 </div>
               )}
             </div>
 
             <div className="oz-admin-table-footer">
-              عرض {filteredProducts.length} من {products.length} منتجات
+              {t.showing} {filteredProducts.length} {t.of} {products.length} {t.productsCount}
             </div>
           </section>
 
           <footer className="oz-admin-footer">
-            <span>إدارة OZAVEA</span>
-            <span>إدارة المخزون</span>
+            <span>{t.ozaveaManagement}</span>
+            <span>{t.inventoryManagement}</span>
           </footer>
         </div>
       </main>
@@ -619,8 +861,8 @@ export default function AdminDashboard() {
           <div className="oz-admin-modal" onClick={(e) => e.stopPropagation()}>
             <div className="oz-admin-modal-heading">
               <div>
-                <p className="oz-admin-eyebrow">إدارة المنتجات</p>
-                <h2>{editingId ? "تعديل العطر" : "إضافة عطر جديد"}</h2>
+                <p className="oz-admin-eyebrow">{t.productManagement}</p>
+                <h2>{editingId ? t.editPerfume : t.newPerfume}</h2>
               </div>
               <button
                 className="oz-admin-close"
@@ -634,20 +876,20 @@ export default function AdminDashboard() {
             <div className="oz-admin-modal-body">
               {/* PRODUCT DETAILS */}
               <div className="oz-admin-form-section">
-                <h3>تفاصيل المنتج</h3>
+                <h3>{t.productDetails}</h3>
                 <div className="oz-admin-form-grid">
-                  <Field label="الرابط المختصر (يُنشأ تلقائيًا إذا تُرك فارغًا)">
+                  <Field label={t.slugLabel}>
                     <input
                       value={form.slug}
                       onChange={(e) => updateField("slug", e.target.value)}
                       placeholder="royal-oud"
                     />
                   </Field>
-                  <Field label="الفئة">
+                  <Field label={t.category}>
                     <input
                       value={form.category}
                       onChange={(e) => updateField("category", e.target.value)}
-                      placeholder="عطور"
+                      placeholder={language === "ar" ? "عطور" : "Parfum"}
                     />
                   </Field>
                 </div>
@@ -655,27 +897,27 @@ export default function AdminDashboard() {
 
               {/* PRODUCT NAMES */}
               <div className="oz-admin-form-section">
-                <h3>أسماء المنتج</h3>
+                <h3>{t.names}</h3>
                 <div className="oz-admin-form-grid">
-                  <Field label="الاسم (بالإنجليزية)">
+                  <Field label={t.englishName}>
                     <input
                       value={form.name_en}
                       onChange={(e) => updateField("name_en", e.target.value)}
-                      placeholder="اسم العطر"
+                      placeholder={t.englishPerfumeName}
                     />
                   </Field>
-                  <Field label="الاسم (بالفرنسية)">
+                  <Field label={t.frenchName}>
                     <input
                       value={form.name_fr}
                       onChange={(e) => updateField("name_fr", e.target.value)}
-                      placeholder="اسم العطر بالفرنسية"
+                      placeholder={t.frenchPerfumeName}
                     />
                   </Field>
-                  <Field label="الاسم (بالعربية)" rtl>
+                  <Field label={t.arabicName} rtl>
                     <input
                       value={form.name_ar}
                       onChange={(e) => updateField("name_ar", e.target.value)}
-                      placeholder="اسم العطر"
+                      placeholder={t.arabicPerfumeName}
                     />
                   </Field>
                 </div>
@@ -683,23 +925,23 @@ export default function AdminDashboard() {
 
               {/* DESCRIPTIONS */}
               <div className="oz-admin-form-section">
-                <h3>الأوصاف</h3>
+                <h3>{t.descriptions}</h3>
                 <div className="oz-admin-form-grid">
-                  <Field label="الوصف (بالإنجليزية)">
+                  <Field label={t.englishDescription}>
                     <textarea
                       rows={3}
                       value={form.description_en}
                       onChange={(e) => updateField("description_en", e.target.value)}
                     />
                   </Field>
-                  <Field label="الوصف (بالفرنسية)">
+                  <Field label={t.frenchDescription}>
                     <textarea
                       rows={3}
                       value={form.description_fr}
                       onChange={(e) => updateField("description_fr", e.target.value)}
                     />
                   </Field>
-                  <Field label="الوصف (بالعربية)" rtl>
+                  <Field label={t.arabicDescription} rtl>
                     <textarea
                       rows={3}
                       value={form.description_ar}
@@ -711,9 +953,9 @@ export default function AdminDashboard() {
 
               {/* PRICING */}
               <div className="oz-admin-form-section">
-                <h3>السعر والمخزون</h3>
+                <h3>{t.pricingStock}</h3>
                 <div className="oz-admin-form-grid three">
-                  <Field label="السعر الأصلي (درهم مغربي)">
+                  <Field label={t.originalPrice}>
                     <input
                       type="number"
                       min="0"
@@ -722,19 +964,19 @@ export default function AdminDashboard() {
                       onChange={(e) => updateField("price", Number(e.target.value))}
                     />
                   </Field>
-                  <Field label="سعر التخفيض (درهم مغربي)">
+                  <Field label={t.salePrice}>
                     <input
                       type="number"
                       min="0"
                       step="0.01"
-                      placeholder="اختياري"
+                      placeholder={t.optional}
                       value={form.discount_price ?? ""}
                       onChange={(e) =>
                         updateField("discount_price", e.target.value === "" ? null : Number(e.target.value))
                       }
                     />
                   </Field>
-                  <Field label="الكمية في المخزون">
+                  <Field label={t.quantity}>
                     <input
                       type="number"
                       min="0"
@@ -748,15 +990,15 @@ export default function AdminDashboard() {
 
               {/* IMAGE UPLOAD COMPONENT */}
               <div className="oz-admin-form-section">
-                <h3>صورة المنتج</h3>
+                <h3>{t.productImage}</h3>
 
                 <div className="oz-admin-upload-box">
                   <label className="oz-admin-upload-label">
                     <span className="oz-admin-upload-icon">↑</span>
                     <strong>
-                      {uploadingImage ? "جارٍ رفع الصورة…" : "رفع صورة المنتج"}
+                      {uploadingImage ? t.uploadingImage : t.uploadImage}
                     </strong>
-                    <small>JPG أو PNG أو WEBP · الحد الأقصى 5 ميغابايت</small>
+                    <small>{t.imageRequirements}</small>
 
                     <input
                       type="file"
@@ -770,14 +1012,14 @@ export default function AdminDashboard() {
                   </label>
 
                   {uploadingImage && (
-                    <p className="oz-admin-loading">جارٍ الرفع إلى تخزين Supabase…</p>
+                    <p className="oz-admin-loading">{t.uploadingToStorage}</p>
                   )}
 
                   {form.image_url && (
                     <div className="oz-admin-image-preview">
                       <img
                         src={form.image_url}
-                        alt="معاينة المنتج"
+                        alt={t.imagePreview}
                         style={{
                           display: "block",
                           width: "100%",
@@ -793,7 +1035,7 @@ export default function AdminDashboard() {
                         disabled={uploadingImage}
                         onClick={() => updateField("image_url", "")}
                       >
-                        إزالة الصورة
+                        {t.removeImage}
                       </button>
                     </div>
                   )}
@@ -802,11 +1044,11 @@ export default function AdminDashboard() {
 
               {/* VISIBILITY */}
               <div className="oz-admin-form-section">
-                <h3>ظهور المنتج في المتجر</h3>
+                <h3>{t.productVisibility}</h3>
                 <label className="oz-admin-toggle-row">
                   <div>
-                    <strong>نشر المنتج</strong>
-                    <small>مرئي للعملاء في واجهة المتجر</small>
+                    <strong>{t.publish}</strong>
+                    <small>{t.visibleToCustomers}</small>
                   </div>
                   <input
                     type="checkbox"
@@ -824,7 +1066,7 @@ export default function AdminDashboard() {
                 onClick={() => !saving && !uploadingImage && setModalOpen(false)}
                 disabled={saving || uploadingImage}
               >
-                إلغاء
+                {t.cancel}
               </button>
               <button
                 className="oz-admin-primary"
@@ -832,12 +1074,12 @@ export default function AdminDashboard() {
                 disabled={saving || uploadingImage}
               >
                 {uploadingImage
-                  ? "جارٍ رفع الصورة…"
+                  ? t.uploadingImage
                   : saving
-                    ? "جارٍ الحفظ…"
+                    ? t.saving
                     : editingId
-                      ? "حفظ التغييرات"
-                      : "إنشاء المنتج"}
+                      ? t.saveChanges
+                      : t.createProduct}
               </button>
             </div>
           </div>
